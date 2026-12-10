@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Specsule — an interactive eyewear storage experience.">
+  <title>SPECSULE — Interactive Experience</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300&amp;display=swap">
+  <link rel="stylesheet" href="./styles.css?v=6">
+  <style>
+    .brand-reference { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 0; }
+    .brand-reference a { display: flex; align-items: center; justify-content: flex-end; text-decoration: none; color: inherit; }
+    .brand-reference img { display: block; width: clamp(112px, 13vw, 182px); height: auto; filter: brightness(0) invert(1); }
+    .brand-reference .brand-fallback { color: #eee; font-size: 13px; letter-spacing: .1em; white-space: nowrap; }
+    .brand-reference [hidden] { display: none !important; }
+    .brand-reference .brand-caption { font-size: 8px; letter-spacing: .09em; text-align: right; }
+    @media (max-width: 480px) { .brand-reference .brand-caption { font-size: 7px; letter-spacing: .04em; } }
+    #specsule { transition: opacity 280ms ease-in-out; }
+    #specsule.finish-fade { opacity: 0; pointer-events: none; }
+    /* Movement controls anchored to the current GLB surface. */
+    #specsule .Hotspot[data-unplaced], #specsule .Hotspot[hidden], #specsule .hotspot-detail[hidden] { display: none !important; }
+    #specsule .Hotspot { --min-hotspot-opacity: 1; width: 18px; height: 18px; }
+    #specsule .Hotspot .HotspotAnnotation { opacity: 1; display: block; text-align: left; letter-spacing: .08em; top: -7px; left: 25px; transition: background .2s, color .2s; }
+    #specsule .Hotspot .hotspot-detail { display: block; max-width: 155px; white-space: normal; letter-spacing: 0; font-size: 10px; line-height: 1.5; margin-top: 5px; opacity: .8; }
+    #specsule .Hotspot.playing .HotspotAnnotation, #specsule .Hotspot:hover:not(:disabled) .HotspotAnnotation { background: #eee; color: #151515; }
+    #specsule .Hotspot.playing { background: #eee; }
+    #specsule .Hotspot:disabled { opacity: .45; cursor: default; }
+    #specsule #hotspot-1 .HotspotAnnotation { left: auto; right: 25px; border-left: 0; border-right: 1px solid #eee; text-align: right; }
+    #placement-note { font-size: 11px; line-height: 1.5; margin: 8px 0; }
+    #placement-note[hidden], #save-placement[hidden], #calibration-tools[hidden] { display:none !important; }
+    #specsule.placing { cursor: crosshair; }
+    #specsule.placing .Hotspot { pointer-events: none !important; }
+    @media (max-width: 600px) {
+      #specsule .Hotspot .HotspotAnnotation { font-size: 10px; padding: 5px 7px; }
+      #specsule .Hotspot .hotspot-detail { max-width: 110px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #specsule { transition: none; }
+    }
+  </style>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
+</head>
+<body>
+  <header><a class="wordmark" href="./">SPECSULE</a><div class="brand-reference">
+    <a href="https://commons.wikimedia.org/wiki/File:GENTLE_MONSTER_Logo_New_2.svg" target="_blank" rel="noopener noreferrer" title="Gentle Monster wordmark, via Wikimedia Commons (CC BY 4.0 as listed; recoloured white). Trademark belongs to its owner.">
+      <img id="brand-logo" data-src="https://upload.wikimedia.org/wikipedia/commons/5/5d/GENTLE_MONSTER_Logo_New_2.svg" alt="GENTLE MONSTER" decoding="async" fetchpriority="low" hidden>
+      <span class="brand-fallback">GENTLE MONSTER</span>
+    </a>
+    <span class="brand-caption">UNOFFICIAL STUDENT CONCEPT · BRAND STUDY</span>
+  </div></header>
+  <main>
+    <section class="stage" aria-label="Interactive product model">
+      <div class="stage-label">01 / OBJECT STUDY</div>
+      
+      <model-viewer id="specsule"
+        data-anchor-version="1" data-idle-camera-drop="0.15" data-top-pan-x="0.065" data-top-pan-z="0.055" alt="Interactive 3D model of Specsule eyewear case" variant-name="v3" animation-name="Scene" animation-crossfade-duration="0" interpolation-decay="160" touch-action="pan-y" src="specsule.glb" ar ar-modes="webxr scene-viewer quick-look" camera-controls tone-mapping="neutral" poster="poster.png" shadow-intensity="0.6" environment-image="specsule.hdr" exposure="1.2" shadow-softness="0.8" camera-orbit="228.6deg 45.32deg 1.411m" field-of-view="37.02deg">
+      <button type="button" class="Hotspot" id="hotspot-1" slot="hotspot-1" data-visibility-attribute="visible" data-unplaced="true" data-range="0,36" data-label="1. Present" aria-label="1. Present. Play or reverse movement and toggle annotation" aria-expanded="false" aria-controls="hotspot-1-detail" disabled>
+        <span class="HotspotAnnotation">1. Present<span class="hotspot-detail" id="hotspot-1-detail" hidden>Rotate. — Discover the sculptural silhouette.</span></span>
+      </button>
+      <button type="button" class="Hotspot" id="hotspot-2" slot="hotspot-2" data-visibility-attribute="visible" data-unplaced="true" data-range="36,138" data-label="2. Open" aria-label="2. Open. Play or reverse movement and toggle annotation" aria-expanded="false" aria-controls="hotspot-2-detail" disabled>
+        <span class="HotspotAnnotation">2. Open<span class="hotspot-detail" id="hotspot-2-detail" hidden>Unlock. — Release the concealed eyewear compartment.</span></span>
+      </button>
+      <button type="button" class="Hotspot" id="hotspot-5" slot="hotspot-5" data-visibility-attribute="visible" data-unplaced="true" data-range="138,162" data-label="3. Reveal" aria-label="3. Reveal. Play or reverse movement and toggle annotation" aria-expanded="false" aria-controls="hotspot-5-detail" disabled>
+        <span class="HotspotAnnotation">3. Reveal<span class="hotspot-detail" id="hotspot-5-detail" hidden>Reveal. — Discover the eyewear within.</span></span>
+      </button>
+      <div class="progress-bar hide" slot="progress-bar">
+          <div class="update-bar"></div>
+      </div>
+      <button slot="ar-button" id="ar-button">
+          View in your space
+      </button>
+      <div id="ar-prompt">
+          <img loading="lazy" decoding="async" src="ar_hand_prompt.png" alt="Move your device to find a surface">
+      </div>
+    </model-viewer>
+      <div class="stage-footer"><span>DRAG TO EXPLORE</span><span>SCROLL / PINCH TO ZOOM</span></div>
+    </section>
+    <aside class="controls" aria-label="Product controls">
+      <div class="intro"><p class="eyebrow">INTERACTIVE EXPERIENCE</p><h1>Beyond<br>the shell.</h1><p>A study in form, function and the ritual of eyewear care.</p></div>
+      <p id="status" role="status" aria-live="polite">Loading object…</p>
+      <section class="control-group">
+        <h2>01 / Movement</h2>
+        <p class="muted">Select a numbered hotspot on the object to explore its movement.</p>
+        <div class="button-grid two secondary"><button id="play-all" disabled>Play all</button><button id="reset" disabled>Reset</button></div>
+        <div id="calibration-tools" hidden>
+        <button class="subtle" id="toggle-hotspots" aria-pressed="true" disabled>Hide hotspots</button>
+        <button class="subtle" id="place-hotspots" disabled>Adjust hotspot positions</button>
+        <button class="subtle" id="place-reveal" disabled>Adjust Reveal anchor</button>
+        <p id="placement-note" class="muted" role="status" hidden></p>
+        <button class="subtle" id="save-placement" hidden>Download calibrated index.html</button>
+        </div>
+      </section>
+      <section class="control-group"><h2>02 / Finish</h2><div id="variants" class="button-grid"><span class="muted">Loading finishes…</span></div></section>
+      <section class="control-group"><h2>03 / Perspective</h2><div class="button-grid"><button data-view="front" disabled>Front</button><button data-view="top" disabled>Top</button><button data-view="iso" disabled>Isometric</button></div><button class="subtle" id="original-view" disabled>Return to original angle</button></section>
+      <p class="footnote">Explore the object in 3D or launch AR on a compatible mobile device. Independent student design; not affiliated with or endorsed by Gentle Monster.</p>
+    </aside>
+  </main>
+  <script>
+'use strict';
+const viewer = document.querySelector('#specsule');
+const status = document.querySelector('#status');
+const progress = viewer.querySelector('.progress-bar');
+const updateBar = viewer.querySelector('.update-bar');
+const originalOrbit = viewer.getAttribute('camera-orbit');
+const originalFov = viewer.getAttribute('field-of-view');
+const originalTarget = viewer.getAttribute('camera-target') || 'auto auto auto';
+// Edit variant-name on the model-viewer tag to change the starting finish.
+const DEFAULT_FINISH = viewer.getAttribute('variant-name') || 'v3';
+const FINISHES = [
+  { id: 'v3', edition: 'v1', label: 'Ghost' },
+  { id: 'v1', edition: 'v2', label: 'Genesis' },
+  { id: 'v2', edition: 'v3', label: 'Void' }
+];
+const FINISH_FADE_MS = 280;
+let switchingFinish = false;
+const FPS = 24;
+const FIRST_FRAME = 0;
+const LAST_FRAME = 162;
+const IDLE_CAMERA_DROP = Number(viewer.dataset.idleCameraDrop ?? 0.15);
+const TOP_PAN_X = Number(viewer.dataset.topPanX ?? 0.065);
+const TOP_PAN_Z = Number(viewer.dataset.topPanZ ?? 0.055);
+let idleTopTarget = originalTarget;
+let idleTarget = originalTarget;
+let animationTarget = originalTarget;
+let raisedCamera = false;
+let animationRequest = 0;
+let initialized = false;
+let animationReady = false;
+let activeMovement = null;
+let activeDirection = 0;
+const TIME_EPSILON = 0.002;
+const calibrationMode = new URLSearchParams(location.search).get('calibrate') === '1';
+document.getElementById('calibration-tools').hidden = !calibrationMode;
+viewer.addEventListener('progress', ({detail}) => {
+  updateBar.style.width = `${detail.totalProgress * 100}%`;
+  progress.classList.toggle('hide', detail.totalProgress >= 1);
+});
+viewer.addEventListener('error', () => {
+  status.textContent = 'Unable to load the 3D model. Check the GLB and HDR filenames.';
+});
+function seekAnimation(time) {
+  viewer.currentTime = time;
+  for (const hotspot of anchorButtons) {
+    if (hotspot.hasAttribute('data-unplaced')) continue;
+    const surface = hotspot.dataset.surface;
+    if (surface) viewer.updateHotspot({name: hotspot.slot, surface});
+  }
+}
+function stopAnimation() {
+  cancelAnimationFrame(animationRequest);
+  animationRequest = 0;
+  activeMovement = null;
+  activeDirection = 0;
+  viewer.pause();
+  document.querySelectorAll('[data-range], #play-all, #reset').forEach(b => b.classList.remove('playing'));
+}
+function clipTime(frame) {
+  return Math.max(0, Math.min((frame - FIRST_FRAME) / FPS, viewer.duration || 0));
+}
+function currentClipTime() {
+  return Math.max(0, Math.min(viewer.currentTime || 0, viewer.duration || 0));
+}
+function animateTo(target, button, reverse = false, reset = false) {
+  stopAnimation();
+  const start = currentClipTime();
+  const end = Math.max(0, Math.min(target, viewer.duration || 0));
+  const direction = end >= start ? 1 : -1;
+  const length = Math.abs(end - start);
+  const label = button?.dataset.label || button?.textContent.trim() || 'movement';
+  function lowerCamera() {
+    if (raisedCamera) {
+      raisedCamera = false;
+      setView(originalOrbit);
+    }
+  }
+  function finish() {
+    seekAnimation(Math.min(end, Math.max(0, viewer.duration - .0001)));
+    if (end <= TIME_EPSILON) lowerCamera();
+    animationRequest = 0;
+    activeMovement = null;
+    activeDirection = 0;
+    button?.classList.remove('playing');
+    for (const hotspot of anchorButtons) {
+      const [frame] = hotspot.dataset.range.split(',').map(Number);
+      if (end <= clipTime(frame) + TIME_EPSILON && (reverse || reset)) {
+        const detail = hotspot.querySelector('.hotspot-detail');
+        if (detail) detail.hidden = true;
+        hotspot.setAttribute('aria-expanded', 'false');
+      }
+    }
+    status.textContent = end <= TIME_EPSILON ? 'Returned to initial position.' : 'Explore another movement.';
+  }
+  if (length <= TIME_EPSILON) { finish(); return; }
+  if (!reverse) {
+    raisedCamera = true;
+    setView(originalOrbit);
+  }
+  activeMovement = button;
+  activeDirection = direction;
+  button?.classList.add('playing');
+  status.textContent = reset ? 'Reversing movement…' : `${reverse ? 'Reversing' : 'Playing'} ${label}…`;
+  const began = performance.now();
+  const cameraReturnTime = Math.min(start, clipTime(36));
+  function tick(now) {
+    const elapsed = Math.min(length, Math.max(0, (now - began) / 1000));
+    const time = start + direction * elapsed;
+    seekAnimation(Math.min(time, Math.max(0, viewer.duration - .0001)));
+    if (direction < 0 && end <= TIME_EPSILON && time <= cameraReturnTime) lowerCamera();
+    if (elapsed < length) animationRequest = requestAnimationFrame(tick);
+    else finish();
+  }
+  animationRequest = requestAnimationFrame(tick);
+}
+function toggleMovement(button) {
+  if (!animationReady) return;
+  const [first, last] = button.dataset.range.split(',').map(Number);
+  const start = clipTime(first);
+  const end = clipTime(last);
+  if (end <= start) return;
+  const now = currentClipTime();
+  const reverse = activeMovement === button ? activeDirection > 0 : now > start + TIME_EPSILON;
+  const detail = button.querySelector('.hotspot-detail');
+  if (detail) detail.hidden = reverse;
+  button.setAttribute('aria-expanded', String(!reverse));
+  animateTo(reverse ? start : end, button, reverse);
+}
+function playSection(startFrame, endFrame, button) {
+  if (!animationReady) return;
+  stopAnimation();
+  const start = clipTime(startFrame);
+  const end = clipTime(endFrame);
+  if (start >= end) return;
+  seekAnimation(start);
+  animateTo(end, button);
+}
+function reverseToStart(button) {
+  animateTo(0, button, true, true);
+}
+function configureCameraTargets() {
+  const center = typeof viewer.getBoundingBoxCenter === 'function'
+    ? viewer.getBoundingBoxCenter() : viewer.getCameraTarget();
+  const [theta, phi] = originalOrbit.split(/\s+/).map(v => parseFloat(v) * Math.PI / 180);
+  const up = {
+    x: -Math.sin(theta) * Math.cos(phi),
+    y: Math.sin(phi),
+    z: -Math.cos(theta) * Math.cos(phi)
+  };
+  animationTarget = originalTarget;
+  const idle = [center.x - IDLE_CAMERA_DROP * up.x,
+    center.y - IDLE_CAMERA_DROP * up.y,
+    center.z - IDLE_CAMERA_DROP * up.z];
+  const targetString = values => values.map(v => `${v.toFixed(6)}m`).join(' ');
+  idleTarget = targetString(idle);
+  idleTopTarget = targetString([idle[0] + TOP_PAN_X, idle[1], idle[2] + TOP_PAN_Z]);
+}
+function setView(orbit, preset = '') {
+  viewer.cameraTarget = raisedCamera ? animationTarget : (preset === 'top' ? idleTopTarget : idleTarget);
+  viewer.cameraOrbit = orbit;
+  viewer.fieldOfView = originalFov;
+}
+function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+function nextFrame() { return new Promise(resolve => requestAnimationFrame(resolve)); }
+async function applyFinish(name) {
+  if (viewer.variantName === name) return;
+  let timer;
+  let handler;
+  const applied = new Promise(resolve => {
+    handler = () => resolve();
+    viewer.addEventListener('variant-applied', handler, {once: true});
+    timer = setTimeout(resolve, 1800);
+  });
+  try {
+    viewer.variantName = name;
+    await viewer.updateComplete;
+    await applied;
+    await nextFrame();
+    await nextFrame();
+  } finally {
+    clearTimeout(timer);
+    viewer.removeEventListener('variant-applied', handler);
+  }
+}
+async function switchFinish(name, variantPanel) {
+  if (switchingFinish || viewer.variantName === name) return;
+  switchingFinish = true;
+  const buttons = Array.from(variantPanel.querySelectorAll('button'));
+  buttons.forEach(button => button.disabled = true);
+  const fadeMs = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : FINISH_FADE_MS;
+  try {
+    if (fadeMs) {
+      viewer.classList.add('finish-fade');
+      await nextFrame();
+      await wait(fadeMs + 30);
+    }
+    await applyFinish(name);
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.variant === viewer.variantName)));
+  } catch (error) {
+    console.error('Specsule: unable to switch finish', error);
+  } finally {
+    viewer.classList.remove('finish-fade');
+    if (fadeMs) await wait(fadeMs);
+    buttons.forEach(button => button.disabled = false);
+    switchingFinish = false;
+  }
+}
+const anchorButtons = ['hotspot-1', 'hotspot-2', 'hotspot-5'].map(id => document.getElementById(id));
+const placementNote = document.getElementById('placement-note');
+const placementButton = document.getElementById('place-hotspots');
+const savePlacement = document.getElementById('save-placement');
+const anchorNames = ['1. Present — middle of the can body', '2. Open — top cap', '3. Reveal — exposed sliding bottom plate or eyewear tray (not the outer shell)'];
+let placingIndex = -1;
+let placementBackup = [];
+let lastPointer = null;
+function safeSurface(value) {
+  if (!value) return null;
+  const v = value.trim().split(/\s+/).map(Number);
+  if (v.length !== 8 || !v.every(Number.isFinite) || !v.slice(0,5).every(n => Number.isInteger(n) && n >= 0)) return null;
+  const w = v.slice(5);
+  if (w.some(n => n < -0.002 || n > 1.002) || Math.abs(w.reduce((a,b) => a+b,0)-1) > .005) {
+    return [...v.slice(0,5), .333333, .333333, .333334].join(' ');
+  }
+  return value;
+}
+// Increment data-anchor-version after replacing the GLB, or open ?calibrate=1 to bypass cached anchors.
+function anchorCacheKey() {
+  const d = viewer.getDimensions();
+  const c = viewer.getBoundingBoxCenter();
+  const geometry = [d.x,d.y,d.z,c.x,c.y,c.z,viewer.duration].map(n=>Number(n).toFixed(5)).join(',');
+  return 'specsule:anchors:' + new URL(viewer.getAttribute('src'),location.href).href + ':' + viewer.dataset.anchorVersion + ':' + geometry;
+}
+function readAnchors() {
+  if (calibrationMode) return null;
+  try {
+    const anchors = JSON.parse(localStorage.getItem(anchorCacheKey()));
+    return Array.isArray(anchors) && anchors.length === 3 && anchors.every(a=>typeof a==='string' && safeSurface(a)===a) ? anchors : null;
+  } catch { return null; }
+}
+function cacheAnchors() {
+  try {
+    if (anchorButtons.every(b=>!b.hasAttribute('data-unplaced') && safeSurface(b.dataset.surface))) {
+      localStorage.setItem(anchorCacheKey(),JSON.stringify(anchorButtons.map(b=>b.dataset.surface)));
+    }
+  } catch { /* Storage is optional. */ }
+}
+function loadBrandLogo() {
+  const logo=document.getElementById('brand-logo');
+  logo.addEventListener('load',()=>{logo.hidden=false;logo.nextElementSibling.hidden=true;},{once:true});
+  logo.src=logo.dataset.src;
+}
+function anchorAt(button, surface) {
+  button.dataset.surface = surface;
+  viewer.updateHotspot({name: button.slot, surface});
+  button.removeAttribute('data-unplaced');
+}
+async function renderSettled() {
+  await viewer.updateComplete;
+  await nextFrame(); await nextFrame(); await nextFrame();
+}
+async function verifyAnchor(button, surface, x, y, tolerance) {
+  anchorAt(button, surface);
+  await renderSettled();
+  const p = viewer.queryHotspot(button.slot)?.canvasPosition;
+  const rect = viewer.getBoundingClientRect();
+  if (!p || Math.hypot(p.x - (x-rect.left), p.y-(y-rect.top)) > tolerance) {
+    button.setAttribute('data-unplaced','true');
+    return false;
+  }
+  return true;
+}
+async function autoPlaceHotspots(nx = 9, ny = 13) {
+  const rect = viewer.getBoundingClientRect();
+  if (rect.width < 20 || rect.height < 20) return false;
+  const hits = [];
+  for (let j=1; j<ny; j++) {
+    for (let i=1; i<nx; i++) {
+      const x = rect.left + rect.width*i/nx;
+      const y = rect.top + rect.height*j/ny;
+      const surface = safeSurface(viewer.surfaceFromPoint(x,y));
+      if (surface) hits.push({x,y,surface});
+    }
+    if (j%3===0) await nextFrame();
+  }
+  if (hits.length < 5) return false;
+  const minY = Math.min(...hits.map(h=>h.y));
+  const maxY = Math.max(...hits.map(h=>h.y));
+  const height = maxY-minY;
+  if (height < rect.height*.08) return false;
+  for (const [index,fraction] of [[0,.50],[1,.06]]) {
+    const yGoal = minY + height*fraction;
+    const near = hits.filter(h => Math.abs(h.y-yGoal) < rect.height/ny*1.3);
+    if (!near.length) return false;
+    const closest = near.reduce((a,b)=> Math.abs(b.y-yGoal)<Math.abs(a.y-yGoal)?b:a);
+    const row = near.filter(h => Math.abs(h.y-closest.y)<1);
+    const xCenter = (Math.min(...row.map(h=>h.x))+Math.max(...row.map(h=>h.x)))/2;
+    let picked = null;
+    const candidates = [[xCenter,yGoal], ...row.sort((a,b)=>Math.abs(a.x-xCenter)-Math.abs(b.x-xCenter)).map(h=>[h.x,h.y])];
+    for (const [x,y] of candidates) {
+      const surface = safeSurface(viewer.surfaceFromPoint(x,y));
+      if (!surface || anchorButtons.some((b,k)=>k!==index && !b.hasAttribute('data-unplaced') && b.dataset.surface===surface)) continue;
+      if (await verifyAnchor(anchorButtons[index],surface,x,y,Math.max(18,rect.height*.035))) { picked=surface; break; }
+    }
+    if (!picked) return false;
+  }
+  return await autoPlaceReveal(nx === 13 ? 23 : 13, nx === 13 ? 25 : 15);
+}
+async function showPlacementPose(frame) {
+  seekAnimation(Math.min(frame / FPS, Math.max(0, viewer.duration - .0001)));
+  raisedCamera = frame !== 0;
+  setView(originalOrbit);
+  await viewer.updateComplete;
+  viewer.jumpCameraToGoal();
+  await renderSettled();
+  seekAnimation(viewer.currentTime);
+  await renderSettled();
+}
+function meshKey(surface) { return surface?.trim().split(/\s+/).slice(0,2).join(' '); }
+function relativeRevealPosition() {
+  const body=viewer.queryHotspot(anchorButtons[0].slot)?.position;
+  const tray=viewer.queryHotspot(anchorButtons[2].slot)?.position;
+  return body && tray ? [tray.x-body.x,tray.y-body.y,tray.z-body.z] : null;
+}
+async function autoPlaceReveal(nx, ny) {
+  const reveal=anchorButtons[2];
+  try {
+    if (!animationReady) return false;
+    await showPlacementPose(138);
+    const rect=viewer.getBoundingClientRect();
+    const body=viewer.queryHotspot(anchorButtons[0].slot)?.canvasPosition;
+    const cap=viewer.queryHotspot(anchorButtons[1].slot)?.canvasPosition;
+    if (!body || !cap) return false;
+    const dx=body.x-cap.x, dy=body.y-cap.y, length=Math.hypot(dx,dy);
+    if(length<5) return false;
+    const excluded=new Set(anchorButtons.slice(0,2).map(b=>meshKey(b.dataset.surface)));
+    const hits=[];
+    for(let j=1;j<ny;j++) {
+      for(let i=1;i<nx;i++) {
+        const lx=rect.width*i/nx, ly=rect.height*j/ny;
+        const along=((lx-body.x)*dx+(ly-body.y)*dy)/length;
+        if(along < length*.45) continue;
+        const x=rect.left+lx,y=rect.top+ly;
+        const surface=safeSurface(viewer.surfaceFromPoint(x,y));
+        if(surface && !excluded.has(meshKey(surface))) hits.push({x,y,surface,along});
+      }
+      if(j%5===0) await nextFrame();
+    }
+    hits.sort((a,b)=>b.along-a.along);
+    const attempts=new Map();
+    for(const hit of hits) {
+      const key=meshKey(hit.surface);
+      if((attempts.get(key)||0)>=3) continue;
+      attempts.set(key,(attempts.get(key)||0)+1);
+      await showPlacementPose(138);
+      if(!await verifyAnchor(reveal,hit.surface,hit.x,hit.y,Math.max(18,rect.height*.035))) continue;
+      const opened=relativeRevealPosition();
+      await showPlacementPose(36);
+      const closed=relativeRevealPosition();
+      if(opened && closed && Math.hypot(...opened.map((v,i)=>v-closed[i]))>.01) return true;
+      reveal.setAttribute('data-unplaced','true');
+    }
+    return false;
+  } finally {
+    await showPlacementPose(0);
+  }
+}
+function endPlacement() {
+  placingIndex = -1;
+  viewer.classList.remove('placing');
+  viewer.setAttribute('camera-controls','');
+  placementButton.textContent = 'Adjust hotspot positions';
+  document.querySelector('#place-reveal').disabled=false;
+  anchorButtons.forEach(b=>{b.disabled = !animationReady || b.hasAttribute('data-unplaced');});
+  document.querySelector('#play-all').disabled = !animationReady;
+  document.querySelector('#reset').disabled = !viewer.availableAnimations.length;
+  document.querySelectorAll('[data-view],#original-view,#toggle-hotspots').forEach(b=>b.disabled=false);
+}
+async function startPlacement(onlyReveal = false) {
+  if (placingIndex >= 0) {
+    anchorButtons.forEach((b,i)=>{if(placementBackup[i]) anchorAt(b,placementBackup[i]); else b.setAttribute('data-unplaced','true');});
+    await showPlacementPose(0); endPlacement(); placementNote.hidden=true; return;
+  }
+  stopAnimation();
+  placementBackup = anchorButtons.map(b=>b.hasAttribute('data-unplaced')?null:b.dataset.surface);
+  placementButton.disabled=true;
+  document.querySelector('#place-reveal').disabled=true;
+  anchorButtons.forEach((b,i)=>{b.hidden=false; b.disabled=true; if(!onlyReveal || i===2) b.setAttribute('data-unplaced','true');});
+  const toggle = document.querySelector('#toggle-hotspots'); toggle.setAttribute('aria-pressed','true'); toggle.textContent='Hide hotspots';
+  document.querySelectorAll('[data-view],#original-view,#toggle-hotspots,#play-all,#reset').forEach(b=>b.disabled=true);
+  viewer.removeAttribute('camera-controls'); viewer.classList.add('placing');
+  placementNote.hidden=false; savePlacement.hidden=true;
+  placementNote.textContent=onlyReveal?'Opening the case to expose the moving tray…':'Preparing the closed case…';
+  await showPlacementPose(onlyReveal?138:0);
+  placingIndex=onlyReveal?2:0;
+  placementButton.disabled=false;
+  placementButton.textContent='Cancel placement';
+  placementNote.textContent='Click '+anchorNames[placingIndex]+'.';
+}
+viewer.addEventListener('pointerdown',e=>{ if(placingIndex>=0) lastPointer={x:e.clientX,y:e.clientY}; });
+viewer.addEventListener('click',async e=>{
+  if(placingIndex<0 || e.target.closest?.('button') || !lastPointer || Math.hypot(e.clientX-lastPointer.x,e.clientY-lastPointer.y)>8) return;
+  const index=placingIndex;
+  placingIndex=-2;
+  const surface=safeSurface(viewer.surfaceFromPoint(e.clientX,e.clientY));
+  const ok=surface && await verifyAnchor(anchorButtons[index],surface,e.clientX,e.clientY,Math.max(18,viewer.clientHeight*.035));
+  if(!ok) { placingIndex=index; placementNote.textContent='That point could not be anchored. Click '+anchorNames[index]+' again.'; return; }
+  if(index<2) {
+    if(index===1) {
+      placementNote.textContent='Opening the case to expose the moving tray…';
+      await showPlacementPose(138);
+    }
+    placingIndex=index+1; placementNote.textContent='Click '+anchorNames[placingIndex]+'.';
+  } else {
+    await showPlacementPose(0); endPlacement();
+    placementNote.textContent='Reveal attached to the selected moving surface. Download the calibrated HTML to retain the anchors.';
+    cacheAnchors();
+    savePlacement.hidden=!anchorButtons.every(b=>!b.hasAttribute('data-unplaced') && safeSurface(b.dataset.surface));
+  }
+});
+placementButton.addEventListener('click',()=>{ if(placingIndex!==-2) startPlacement(); });
+document.querySelector('#place-reveal').addEventListener('click',()=>{if(placingIndex===-1) startPlacement(true);});
+savePlacement.addEventListener('click',async()=>{
+  try {
+    if (!anchorButtons.every(b=>!b.hasAttribute('data-unplaced') && safeSurface(b.dataset.surface))) throw Error('Place all three hotspots first');
+    const response=await fetch(location.href,{cache:'no-store'});
+    if(!response.ok) throw Error('Unable to fetch HTML');
+    const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+    anchorButtons.forEach(b=>{const dest=doc.getElementById(b.id); dest.setAttribute('data-surface',b.dataset.surface); dest.removeAttribute('data-unplaced');});
+    const blob=new Blob(['<!doctype html>\n'+doc.documentElement.outerHTML],{type:'text/html'});
+    const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='index.html'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  } catch(error) { placementNote.textContent='Could not save HTML. Open the site through localhost or GitHub Pages and try again.'; console.error(error); }
+});
+async function initialize() {
+  if (initialized) return;
+  initialized = true;
+  loadBrandLogo();
+  viewer.removeAttribute('autoplay');
+  viewer.pause();
+  const animations = viewer.availableAnimations;
+  const chosen = animations.includes('Scene') ? 'Scene' : animations[0];
+  if (chosen) {
+    viewer.animationName = chosen;
+    await viewer.updateComplete;
+    seekAnimation(0);
+  }
+  configureCameraTargets();
+  raisedCamera = false;
+  setView(originalOrbit);
+  await viewer.updateComplete;
+  viewer.jumpCameraToGoal();
+  animationReady = Boolean(chosen) && viewer.duration >= (LAST_FRAME - FIRST_FRAME) / FPS - 0.055;
+  document.querySelectorAll('[data-range]').forEach(button => {
+    button.disabled = !animationReady || button.hasAttribute('data-unplaced');
+    button.addEventListener('click', () => toggleMovement(button));
+  });
+  const playAll = document.querySelector('#play-all');
+  playAll.disabled = !animationReady;
+  playAll.addEventListener('click', () => playSection(FIRST_FRAME, LAST_FRAME, playAll));
+  const reset = document.querySelector('#reset');
+  reset.disabled = !chosen;
+  reset.addEventListener('click', () => reverseToStart(reset));
+  const hotspotToggle = document.querySelector('#toggle-hotspots');
+  const hotspots = Array.from(viewer.querySelectorAll('.Hotspot[data-range]'));
+  hotspotToggle.disabled = false;
+  hotspotToggle.addEventListener('click', () => {
+    const show = hotspotToggle.getAttribute('aria-pressed') !== 'true';
+    hotspots.forEach(hotspot => { hotspot.hidden = !show; });
+    hotspotToggle.setAttribute('aria-pressed', String(show));
+    hotspotToggle.textContent = show ? 'Hide hotspots' : 'Show hotspots';
+  });
+  const variants = viewer.availableVariants;
+  const variantPanel = document.querySelector('#variants');
+  variantPanel.replaceChildren();
+  const defaultVariant = variants.find(name => name.trim().toLowerCase() === DEFAULT_FINISH.trim().toLowerCase()) || variants[0];
+  if (defaultVariant) await applyFinish(defaultVariant);
+  if (variants.length && !variants.some(name => name.trim().toLowerCase() === DEFAULT_FINISH.trim().toLowerCase())) {
+    console.warn('Specsule: requested finish not found; available variants:', variants);
+  }
+  const known = FINISHES.flatMap(finish => {
+    const name = variants.find(v => v.trim().toLowerCase() === finish.id);
+    return name ? [{ ...finish, name }] : [];
+  });
+  const ordered = [...known, ...variants.filter(name => !known.some(f => f.name === name)).map(name => ({ name, label: name }))];
+  for (const { name, label, edition } of ordered) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    if (edition) button.dataset.edition = edition;
+    button.dataset.variant = name;
+    button.setAttribute('aria-pressed', String(viewer.variantName === name));
+    button.addEventListener('click', () => switchFinish(name, variantPanel));
+    variantPanel.append(button);
+  }
+  if (!variants.length) variantPanel.textContent = 'No material variants detected.';
+  const orbits = {front:'180deg 90deg 1.411m', top:'0deg 0deg 1.411m', iso:'45deg 55deg 1.411m'};
+  document.querySelectorAll('[data-view]').forEach(button => {
+    button.disabled = false;
+    button.addEventListener('click', () => setView(orbits[button.dataset.view], button.dataset.view));
+  });
+  const originalView = document.querySelector('#original-view');
+  originalView.disabled = false;
+  originalView.addEventListener('click', () => setView(originalOrbit));
+  status.textContent = animationReady ? 'Object ready.' : `Animation check: expected about 6.75s, found ${viewer.duration.toFixed(2)}s. Check your export.`;
+  await renderSettled();
+  if (anchorButtons.every(b=>safeSurface(b.dataset.surface) && !b.hasAttribute('data-unplaced'))) {
+    anchorButtons.forEach(b=>anchorAt(b,safeSurface(b.dataset.surface)));
+  } else if (readAnchors()) {
+    const anchors=readAnchors();
+    anchorButtons.forEach((b,i)=>anchorAt(b,anchors[i]));
+  } else {
+    status.textContent='Locating the three hotspots…';
+    const controls = Array.from(document.querySelectorAll('[data-view],#original-view,#toggle-hotspots,#play-all,#reset'));
+    controls.forEach(b=>b.disabled=true);
+    viewer.removeAttribute('camera-controls');
+    let placed=false;
+    try {
+      placed=await autoPlaceHotspots();
+      if (!placed) {
+        anchorButtons.forEach(b=>{b.setAttribute('data-unplaced','true');});
+        await showPlacementPose(0);
+        placed=await autoPlaceHotspots(13,19);
+      }
+    } catch(error) { console.warn('Automatic hotspot placement:',error); }
+    viewer.setAttribute('camera-controls','');
+    controls.forEach(b=>b.disabled=false);
+    document.querySelector('#play-all').disabled=!animationReady;
+    document.querySelector('#reset').disabled=!chosen;
+    if (placed) {
+      cacheAnchors();
+      status.textContent='Object ready.';
+      savePlacement.hidden=false;
+    } else {
+      status.textContent=calibrationMode ? 'Use Adjust hotspot positions to attach all three controls.' : 'Some hotspots need calibration. Add ?calibrate=1 to the page URL to adjust them.';
+      placementNote.hidden=false;
+      placementNote.textContent='Click Adjust hotspot positions, then select the body, cap and exposed sliding bottom plate. If only Reveal needs fixing, use Adjust Reveal anchor.';
+    }
+  }
+  anchorButtons.forEach(b=>b.disabled=!animationReady || b.hasAttribute('data-unplaced'));
+  placementButton.disabled=false;
+  document.querySelector('#place-reveal').disabled=!animationReady;
+}
+customElements.whenDefined('model-viewer').then(() => {
+  if (viewer.loaded) initialize();
+  else viewer.addEventListener('load', initialize, {once:true});
+});
+  </script>
+</body>
+</html>
